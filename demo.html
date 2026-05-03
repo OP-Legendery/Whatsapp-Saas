@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BotSphere AI — Enhanced Edition</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080c14;--bg2:#0d1424;--panel:#111827;--panel2:#0a0f1a;--hover:#1a2333;--border:#1e2d45;--borderb:#2a3d5a;--text:#e8edf5;--muted:#8b9ab4;--dim:#5a6a84;--blue:#3b82f6;--bluedim:rgba(59,130,246,.12);--green:#10b981;--greendim:rgba(16,185,129,.12);--purple:#8b5cf6;--purpledim:rgba(139,92,246,.12);--orange:#f59e0b;--danger:#ef4444;--dangerdim:rgba(239,68,68,.12);--cyan:#06b6d4;--r:10px;--rl:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body,#root{height:100%}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',-apple-system,sans-serif;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--borderb);border-radius:3px}
+a{color:var(--blue);text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit;box-sizing:border-box}
+h1,h2,h3,h4{line-height:1.3;letter-spacing:-.3px}
+
+/* Layout */
+.layout{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:234px;flex:0 0 234px;background:var(--panel2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+.s-logo{padding:18px 20px 14px;font-weight:800;font-size:17px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;letter-spacing:-.5px}
+.s-logo-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.s-section{padding:14px 20px 4px;color:var(--dim);font-size:10px;letter-spacing:1.5px;font-weight:700;text-transform:uppercase}
+.s-link{display:flex;align-items:center;gap:10px;padding:8px 20px;color:var(--muted);font-weight:500;font-size:13px;cursor:pointer;border-left:3px solid transparent;transition:all .12s;user-select:none}
+.s-link:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.s-link.active{background:var(--bluedim);color:#60a5fa;border-left-color:var(--blue);font-weight:600}
+.s-badge{margin-left:auto;background:var(--blue);color:white;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px}
+.s-foot{margin-top:auto;padding:14px 20px;border-top:1px solid var(--border)}
+.s-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:white;flex-shrink:0}
+.main{flex:1;overflow:auto;display:flex;flex-direction:column}
+.ph{padding:20px 28px 0;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.pt{font-size:22px;font-weight:700;letter-spacing:-.5px}
+.ps{font-size:13px;color:var(--dim);margin-top:2px}
+.content{padding:20px 28px 32px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:var(--r);border:1px solid transparent;background:var(--blue);color:white;cursor:pointer;font-weight:600;font-size:13px;transition:all .12s;white-space:nowrap}
+.btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.s{background:var(--panel);color:var(--text);border-color:var(--border)}
+.btn.s:hover{background:var(--hover);border-color:var(--borderb)}
+.btn.g{background:transparent;color:var(--muted);border-color:transparent}
+.btn.g:hover{background:var(--hover);color:var(--text)}
+.btn.d{background:var(--danger)}
+.btn.success{background:var(--green)}
+.btn.pu{background:var(--purple)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.xs{padding:3px 8px;font-size:11px;border-radius:6px}
+.btn.ic{padding:7px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rbet{display:flex;align-items:center;justify-content:space-between}
+.col{display:flex;flex-direction:column;gap:12px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.f1{flex:1}
+
+/* Inputs */
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=search],input[type=tel],input[type=url],select,textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:var(--r);padding:9px 12px;transition:border-color .12s;font:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--bluedim)}
+textarea{resize:vertical;min-height:76px}
+
+/* Cards */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--rl);padding:20px;transition:border-color .12s}
+.card:hover{border-color:var(--borderb)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.ct{font-size:14px;font-weight:600}
+
+/* Stat cards */
+.sc{background:var(--panel);border:1px solid var(--border);border-radius:var(--rl);padding:18px;position:relative;overflow:hidden;transition:border-color .15s}
+.sc:hover{border-color:var(--borderb)}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.sc.blue::before{background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.sc.green::before{background:linear-gradient(90deg,var(--green),#34d399)}
+.sc.purple::before{background:linear-gradient(90deg,var(--purple),#a78bfa)}
+.sc.orange::before{background:linear-gradient(90deg,var(--orange),#fbbf24)}
+.sc.red::before{background:var(--danger)}
+.sv{font-size:26px;font-weight:800;line-height:1;margin-bottom:4px}
+.sl{font-size:10px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.schange{font-size:12px;font-weight:600;color:var(--green);margin-top:6px}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600}
+.badge.blue{background:var(--bluedim);color:#60a5fa;border:1px solid rgba(59,130,246,.25)}
+.badge.green{background:var(--greendim);color:#34d399;border:1px solid rgba(16,185,129,.25)}
+.badge.red{background:var(--dangerdim);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.badge.yellow{background:rgba(245,158,11,.12);color:#fbbf24;border:1px solid rgba(245,158,11,.25)}
+.badge.purple{background:var(--purpledim);color:#a78bfa;border:1px solid rgba(139,92,246,.25)}
+.badge.gray{background:rgba(255,255,255,.06);color:var(--muted);border:1px solid var(--border)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot.green{background:var(--green)}.dot.blue{background:var(--blue)}.dot.red{background:var(--danger)}.dot.gray{background:var(--dim)}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--border);text-align:left;padding:10px 12px}
+td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:18px}
+.tab{padding:9px 14px;font-size:13px;font-weight:500;color:var(--dim);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .12s;background:none;border-top:none;border-left:none;border-right:none}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+
+/* Progress */
+.prog{height:6px;background:var(--border);border-radius:99px;overflow:hidden}
+.progb{height:100%;border-radius:99px;transition:width .3s}
+.progb.blue{background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.progb.green{background:linear-gradient(90deg,var(--green),#34d399)}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px);animation:fi .15s ease}
+.modal{background:var(--panel);border:1px solid var(--borderb);border-radius:var(--rl);padding:24px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:su .2s ease}
+.modal.lg{max-width:760px}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.mt{font-size:16px;font-weight:700}
+.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
+
+/* Avatar */
+.av{border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:white}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.md{width:36px;height:36px;font-size:14px}
+.av.lg{width:44px;height:44px;font-size:18px}
+.av.xl{width:56px;height:56px;font-size:22px}
+
+/* Toggle */
+.toggle{position:relative;width:42px;height:24px;background:var(--border);border-radius:99px;cursor:pointer;transition:background .12s;border:none;display:inline-block;flex-shrink:0}
+.toggle.on{background:var(--blue)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:white;transition:transform .12s}
+.toggle.on::after{transform:translateX(18px)}
+
+/* Alert */
+.alert{padding:12px 14px;border-radius:var(--r);display:flex;align-items:flex-start;gap:10px;font-size:13px}
+.alert.info{background:var(--bluedim);border:1px solid rgba(59,130,246,.25);color:#93c5fd}
+.alert.success{background:var(--greendim);border:1px solid rgba(16,185,129,.25);color:#6ee7b7}
+.alert.warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);color:#fde68a}
+.alert.danger{background:var(--dangerdim);border:1px solid rgba(239,68,68,.25);color:#fca5a5}
+
+.divider{height:1px;background:var(--border);margin:14px 0}
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;background:var(--panel2);border:1px solid var(--border);color:var(--muted);cursor:pointer}
+.tag:hover{border-color:var(--borderb);color:var(--text)}
+code{font-family:'Space Mono',monospace;font-size:12px;background:var(--panel2);border:1px solid var(--border);padding:1px 5px;border-radius:4px;color:var(--cyan)}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;text-align:center;color:var(--dim)}
+.label{font-size:12px;color:var(--dim);display:block;margin-bottom:5px;font-weight:500}
+.sbox{position:relative}
+.sbox select{appearance:none;padding-right:28px}
+.sbox::after{content:'▾';position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--dim)}
+
+@keyframes fi{from{opacity:0}to{opacity:1}}
+@keyframes su{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.spin{animation:spin 1s linear infinite;display:inline-block}
+.pulse{animation:pulse 1.5s ease infinite}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── Routing ──────────────────────────────────────────────────────────────────
+function useHash() {
+  const [hash, setHash] = useState(window.location.hash || '#/login');
+  useEffect(() => {
+    const h = () => setHash(window.location.hash || '#/login');
+    window.addEventListener('hashchange', h);
+    return () => window.removeEventListener('hashchange', h);
+  }, []);
+  return hash;
+}
+function navigate(to) { window.location.hash = to; }
+function Link({ to, children, className, style }) {
+  return <a href={to} className={className} style={style} onClick={e => { e.preventDefault(); navigate(to); }}>{children}</a>;
+}
+
+// ── Icons (inline SVG) ─────────────────────────────────────────────────────
+const Icon = ({ name, size=16, color }) => {
+  const paths = {
+    dashboard: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
+    inbox: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z',
+    pipeline: 'M4 6h4v12H4zm6-4h4v16h-4zm6 8h4v8h-4z',
+    contacts: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+    flows: 'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z',
+    campaigns: 'M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-2 4l-6 4-6-4H6l6 4 6-4h2z',
+    templates: 'M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zM6 20V4h7v5h5v11H6z',
+    booking: 'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z',
+    scorer: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+    csat: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z',
+    library: 'M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z',
+    onboarding: 'M9.19 6.35c-2.04 2.29-3.44 5.58-3.57 5.89L2 10l4-4 3.19.35zM7.98 18.69l2.19-2.19c.28.07 1.71.44 3.64-.48l5.08-5.08 1.5 1.5-5.08 5.08c-.92 1.93-.55 3.36-.48 3.64L7.98 18.69zm-2.4 2.4c-.09.09-.23.09-.32 0l-2.35-2.35c-.09-.09-.09-.23 0-.32.09-.09.23-.09.32 0l2.35 2.35c.09.09.09.23 0 .32z',
+    shield: 'M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z',
+    payments: 'M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z',
+    subscription: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+    agency: 'M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z',
+    integrations: 'M11 5v5.59L7.5 6.89l-1.41 1.42L10 12.41l-3.91 4.1 1.41 1.41L11 14.41V20h2v-5.59l3.91 4.09 1.41-1.41L14 12.41l3.91-3.1-1.41-1.42L13 10.59V5h-2z',
+    analytics: 'M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z',
+    sandbox: 'M19.2 10.4L12 3.2 4.8 10.4c-1.1 1.1-1.8 2.6-1.8 4.2 0 3.3 2.7 5.9 6 5.9.3 0 .7 0 1-.1.5.4 1 .6 1.9.6h.2c.9 0 1.4-.2 1.9-.6.3.1.7.1 1 .1 3.3 0 6-2.7 6-5.9 0-1.6-.7-3.1-1.8-4.2z',
+    settings: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+    send: 'M2.01 21L23 12 2.01 3 2 10l15 2-15 2z',
+    plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+    x: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+    check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+    edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+    trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+    download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
+    search: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+    bot: 'M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7 7h10v9H7V7zm5 5c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
+    refresh: 'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+    logout: 'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',
+    bell: 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+    link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+    eye: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+    copy: 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
+    star: 'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+    warning: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
+    circle_check: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
+    trending: 'M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z',
+    dollar: 'M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z',
+  };
+  const d = paths[name] || paths.dashboard;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color || 'currentColor'} style={{flexShrink:0}}>
+      <path d={d}/>
+    </svg>
+  );
+};
+
+// ── Mini Sparkline ─────────────────────────────────────────────────────────
+function Spark({ data, color }) {
+  const max = Math.max(...data, 1), w = 72, h = 28, n = data.length;
+  const pts = data.map((v, i) => `${(i/(n-1))*w},${h-(v/max)*h}`).join(' ');
+  return (
+    <svg width={w} height={h}>
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" opacity=".85"/>
+    </svg>
+  );
+}
+
+// ── Mini Line Chart ───────────────────────────────────────────────────────
+function LineChart({ series, h=130 }) {
+  const all = series.flatMap(s => s.data), maxV = Math.max(...all, 1);
+  const W = 460, n = series[0]?.data?.length || 7;
+  const px = i => (i/(n-1))*W, py = v => h - (v/maxV)*h*0.88 - h*0.06;
+  return (
+    <svg width="100%" height={h} viewBox={`0 0 ${W} ${h}`} preserveAspectRatio="none">
+      {series.map((s, si) => {
+        const pts = s.data.map((v,i) => `${px(i)},${py(v)}`).join(' ');
+        const area = `${px(0)},${h} ${s.data.map((v,i)=>`${px(i)},${py(v)}`).join(' ')} ${px(n-1)},${h}`;
+        return <g key={si}><polygon points={area} fill={s.color} opacity=".07"/><polyline points={pts} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round"/></g>;
+      })}
+    </svg>
+  );
+}
+
+// ── Sidebar ────────────────────────────────────────────────────────────────
+const NAV = [
+  { section:'CORE', items:[
+    { to:'#/dashboard', icon:'dashboard', label:'Dashboard' },
+    { to:'#/inbox', icon:'inbox', label:'Agent Inbox', badge:'5' },
+    { to:'#/pipeline', icon:'pipeline', label:'Pipeline' },
+    { to:'#/contacts', icon:'contacts', label:'Contacts' },
+  ]},
+  { section:'AUTOMATION', items:[
+    { to:'#/flows', icon:'flows', label:'Flow Builder' },
+    { to:'#/campaigns', icon:'campaigns', label:'Drip Campaigns' },
+    { to:'#/templates', icon:'templates', label:'Broadcast' },
+    { to:'#/booking', icon:'booking', label:'Booking' },
+  ]},
+  { section:'GROWTH', items:[
+    { to:'#/lead-scorer', icon:'scorer', label:'Lead Scorer' },
+    { to:'#/csat', icon:'csat', label:'CSAT' },
+    { to:'#/template-library', icon:'library', label:'Template Library' },
+  ]},
+  { section:'COMPLIANCE & BILLING', items:[
+    { to:'#/onboarding', icon:'onboarding', label:'Onboarding' },
+    { to:'#/meta-compliance', icon:'shield', label:'Meta Compliance' },
+    { to:'#/payments', icon:'payments', label:'Payments' },
+    { to:'#/subscription', icon:'subscription', label:'Subscription' },
+  ]},
+  { section:'PLATFORM', items:[
+    { to:'#/agency', icon:'agency', label:'Agency' },
+    { to:'#/integrations', icon:'integrations', label:'Integrations' },
+    { to:'#/analytics', icon:'analytics', label:'Analytics' },
+    { to:'#/sandbox', icon:'sandbox', label:'Sandbox' },
+    { to:'#/settings', icon:'settings', label:'Settings' },
+  ]},
+];
+
+function Sidebar({ hash }) {
+  return (
+    <nav className="sidebar">
+      <div className="s-logo">
+        <div className="s-logo-icon">🤖</div>
+        <span>BotSphere AI</span>
+      </div>
+      {NAV.map(({ section, items }) => (
+        <div key={section}>
+          <div className="s-section">{section}</div>
+          {items.map(({ to, icon, label, badge }) => (
+            <a key={to} href={to} className={`s-link${hash===to?' active':''}`} onClick={e=>{e.preventDefault();navigate(to);}}>
+              <Icon name={icon} size={15}/>{label}
+              {badge && <span className="s-badge">{badge}</span>}
+            </a>
+          ))}
+        </div>
+      ))}
+      <div className="s-foot">
+        <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+          <div className="s-av">A</div>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontWeight:600,fontSize:13}}>Admin</div>
+            <div style={{fontSize:11,color:'var(--dim)'}}>Owner</div>
+          </div>
+          <button className="btn g ic sm"><Icon name="bell" size={14}/></button>
+        </div>
+        <button className="btn s sm" style={{width:'100%'}} onClick={()=>navigate('#/login')}>
+          <Icon name="logout" size={13}/> Sign Out
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+function Layout({ children, hash }) {
+  return (
+    <div className="layout">
+      <Sidebar hash={hash}/>
+      <div className="main">{children}</div>
+    </div>
+  );
+}
+
+// ── LOGIN ──────────────────────────────────────────────────────────────────
+function LoginPage() {
+  const [pw, setPw] = useState(false);
+  const [loading, setLoading] = useState(false);
+  function login(e) {
+    e.preventDefault(); setLoading(true);
+    setTimeout(() => { setLoading(false); navigate('#/dashboard'); }, 900);
+  }
+  return (
+    <div style={{minHeight:'100vh',background:'var(--bg)',display:'flex'}}>
+      <div style={{width:'44%',background:'linear-gradient(135deg,#0d1b38,#0a1220)',borderRight:'1px solid var(--border)',display:'flex',flexDirection:'column',justifyContent:'center',padding:'48px 52px',position:'relative',overflow:'hidden'}}>
+        <div style={{position:'absolute',top:-80,left:-80,width:300,height:300,borderRadius:'50%',background:'rgba(59,130,246,.1)',filter:'blur(60px)'}}/>
+        <div style={{position:'relative'}}>
+          <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:44}}>
+            <div style={{width:48,height:48,borderRadius:12,background:'linear-gradient(135deg,var(--blue),var(--purple))',display:'flex',alignItems:'center',justifyContent:'center',fontSize:26}}>🤖</div>
+            <span style={{fontWeight:800,fontSize:24,letterSpacing:-.5}}>BotSphere AI</span>
+          </div>
+          <h1 style={{fontSize:34,fontWeight:800,lineHeight:1.2,marginBottom:14,letterSpacing:-1}}>WhatsApp automation<br/><span style={{color:'var(--blue)'}}>that converts.</span></h1>
+          <p style={{fontSize:14,color:'var(--muted)',lineHeight:1.7,marginBottom:36,maxWidth:380}}>Build powerful chatbots, automate follow-ups, and grow your business on WhatsApp — without writing code.</p>
+          {[['⚡','Visual flow builder with 15+ node types'],['🎯','AI-powered lead scoring & follow-ups'],['📊','Real-time analytics & delivery reports'],['🔌','50+ integrations: Shopify, Razorpay & more']].map(([icon,text],i)=>(
+            <div key={i} style={{display:'flex',alignItems:'center',gap:12,marginBottom:12}}>
+              <span style={{fontSize:18}}>{icon}</span><span style={{fontSize:13,color:'var(--muted)'}}>{text}</span>
+            </div>
+          ))}
+          <div style={{marginTop:40,display:'flex',gap:24}}>
+            {[['12,847','Messages/day'],['98.7%','Delivery rate'],['4.8★','Customer rating']].map(([v,l],i)=>(
+              <div key={i}><div style={{fontWeight:800,fontSize:22,color:'var(--blue)'}}>{v}</div><div style={{fontSize:11,color:'var(--dim)'}}>{l}</div></div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:48}}>
+        <div style={{width:'100%',maxWidth:380}}>
+          <h2 style={{fontSize:26,fontWeight:800,marginBottom:4}}>Welcome back 👋</h2>
+          <p style={{color:'var(--dim)',fontSize:14,marginBottom:28}}>Sign in to your BotSphere account</p>
+          <form onSubmit={login}>
+            <div style={{marginBottom:14}}><label className="label">Email Address</label><input type="email" defaultValue="demo@botsphere.ai" autoFocus required/></div>
+            <div style={{marginBottom:22,position:'relative'}}>
+              <div style={{display:'flex',justifyContent:'space-between',marginBottom:5}}>
+                <label className="label" style={{marginBottom:0}}>Password</label>
+                <a href="#" style={{fontSize:12}}>Forgot?</a>
+              </div>
+              <input type={pw?'text':'password'} defaultValue="demo123" required style={{paddingRight:36}}/>
+              <button type="button" style={{position:'absolute',right:10,bottom:11,background:'transparent',border:'none',cursor:'pointer',color:'var(--dim)',padding:0}} onClick={()=>setPw(x=>!x)}>
+                <Icon name="eye" size={16}/>
+              </button>
+            </div>
+            <button type="submit" className="btn" style={{width:'100%',fontSize:15,padding:12}} disabled={loading}>
+              {loading?<><span className="spin">⟳</span> Signing in...</>:'Sign In →'}
+            </button>
+          </form>
+          <div style={{marginTop:28,padding:'12px 14px',background:'var(--panel)',borderRadius:'var(--r)',border:'1px solid var(--border)',fontSize:12}}>
+            <div style={{fontWeight:600,marginBottom:4}}>🧪 Demo</div>
+            <div style={{color:'var(--dim)'}}>Email: <code>demo@botsphere.ai</code> · Pass: <code>demo123</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────────────────────
+function DashboardPage({ hash }) {
+  const kpis = [
+    {label:'Messages Sent',value:'12,847',change:'+18.3%',color:'blue',spark:[240,310,280,420,390,510,475]},
+    {label:'Active Contacts',value:'4,219',change:'+7.1%',color:'green',spark:[80,100,75,140,130,170,160]},
+    {label:'Conversions',value:'382',change:'+24%',color:'purple',spark:[12,18,14,22,19,28,24]},
+    {label:'Revenue',value:'₹2,41,500',change:'+31%',color:'orange',spark:[8000,12000,9000,18000,15000,24000,21500]},
+  ];
+  const convs = [
+    {name:'Priya Sharma',msg:"Yes I'd like to book the premium slot",time:'2m',status:'unread'},
+    {name:'Rahul Mehta',msg:'What are your business hours?',time:'8m',status:'replied'},
+    {name:'Anita Singh',msg:'Payment done, please confirm',time:'15m',status:'resolved'},
+    {name:'Dev Kumar',msg:"Can I reschedule tomorrow's appointment?",time:'1h',status:'replied'},
+    {name:'Meena Gupta',msg:'Product catalog please',time:'2h',status:'resolved'},
+  ];
+  const sparkColors = {blue:'#3b82f6',green:'#10b981',purple:'#8b5cf6',orange:'#f59e0b'};
+  return (
+    <Layout hash={hash}>
+      <div className="ph">
+        <div><div className="pt">Dashboard</div><div className="ps">Good morning! Here's what's happening today.</div></div>
+        <div className="row">
+          <span className="badge green"><span className="dot green" style={{marginRight:4}}/>Live</span>
+          <button className="btn s sm"><Icon name="refresh" size={13}/> Refresh</button>
+        </div>
+      </div>
+      <div className="content">
+        <div className="g4" style={{marginBottom:20}}>
+          {kpis.map((k,i)=>(
+            <div key={i} className={`sc ${k.color}`}>
+              <div className="sv">{k.value}</div>
+              <div className="sl">{k.label}</div>
+              <div style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',marginTop:8}}>
+                <span className="schange" style={{color:k.color==='orange'?'var(--orange)':'var(--green)'}}>↑ {k.change}</span>
+                <Spark data={k.spark} color={sparkColors[k.color]}/>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="g2" style={{marginBottom:20}}>
+          <div className="card">
+            <div className="ch"><div className="ct">Message Volume — Last 7 Days</div><span className="badge green">↑ 18.3%</span></div>
+            <LineChart series={[
+              {label:'Sent',data:[240,310,280,420,390,510,475],color:'#3b82f6'},
+              {label:'Delivered',data:[210,280,250,380,360,470,440],color:'#10b981'},
+              {label:'Read',data:[160,200,185,290,280,360,340],color:'#8b5cf6'},
+            ]}/>
+            <div style={{display:'flex',justifyContent:'space-around',marginTop:6}}>
+              {['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><span key={d} style={{fontSize:10,color:'var(--dim)'}}>{d}</span>)}
+            </div>
+          </div>
+          <div className="card">
+            <div className="ch"><div className="ct">Delivery Funnel</div></div>
+            {[['Sent',12847,100,'#3b82f6'],['Delivered',11203,87.2,'#10b981'],['Read',8941,69.6,'#8b5cf6'],['Clicked',2847,22.2,'#f59e0b'],['Converted',382,3.0,'#ef4444']].map(([l,v,p,c],i)=>(
+              <div key={i} style={{marginBottom:10}}>
+                <div className="rbet" style={{marginBottom:4}}>
+                  <span style={{fontSize:13}}>{l}</span>
+                  <div className="row" style={{gap:8}}><span style={{fontSize:12,color:'var(--dim)'}}>{v.toLocaleString()}</span><span style={{fontSize:12,fontWeight:700,color:c}}>{p}%</span></div>
+                </div>
+                <div className="prog"><div className="progb" style={{width:`${p}%`,background:c}}/></div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="g2">
+          <div className="card">
+            <div className="ch"><div className="ct">Recent Conversations</div><a href="#/inbox" onClick={e=>{e.preventDefault();navigate('#/inbox');}} style={{fontSize:12,color:'var(--blue)'}}>View all →</a></div>
+            {convs.map((c,i)=>(
+              <div key={i} style={{display:'flex',alignItems:'center',gap:10,padding:'9px 0',borderBottom:i<convs.length-1?'1px solid var(--border)':'none'}}>
+                <div className="av md" style={{background:`hsl(${i*60},60%,45%)`}}>{c.name[0]}</div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div className="rbet"><span style={{fontWeight:600,fontSize:13}}>{c.name}</span><span style={{fontSize:11,color:'var(--dim)'}}>{c.time} ago</span></div>
+                  <div style={{fontSize:12,color:'var(--dim)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.msg}</div>
+                </div>
+                <span className={`badge ${c.status==='unread'?'blue':c.status==='resolved'?'green':'yellow'}`}>{c.status}</span>
+              </div>
+            ))}
+          </div>
+          <div className="col">
+            <div className="card">
+              <div className="ct" style={{marginBottom:12}}>Quick Actions</div>
+              <div className="g2" style={{gap:8}}>
+                {[['📢','Broadcast','Message all'],['🤖','New Flow','Build bot'],['📋','Template','Create msg'],['📊','Analytics','View stats']].map(([ic,l,d],i)=>(
+                  <button key={i} className="btn s" style={{flexDirection:'column',padding:'12px',alignItems:'flex-start',gap:4,height:'auto',textAlign:'left'}}>
+                    <span style={{fontSize:20}}>{ic}</span>
+                    <span style={{fontWeight:600,fontSize:13}}>{l}</span>
+                    <span style={{fontSize:11,color:'var(--dim)',fontWeight:400}}>{d}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="card" style={{background:'linear-gradient(135deg,rgba(139,92,246,.1),rgba(59,130,246,.07))',borderColor:'rgba(139,92,246,.3)'}}>
+              <div className="row" style={{marginBottom:10}}>
+                <Icon name="bot" size={17} color="var(--purple)"/>
+                <span style={{fontWeight:700,fontSize:14}}>AI Insights</span>
+                <span className="badge purple" style={{marginLeft:'auto',fontSize:9}}>BETA</span>
+              </div>
+              {['📈 Response rate up 23% this week — great job!','⚡ 3 contacts are high-intent leads. Follow up now.','🕐 Best send time: Tue–Thu, 10am–12pm IST','💬 "Business hours?" asked 47× this week'].map((tip,i)=>(
+                <div key={i} style={{fontSize:12,color:'var(--muted)',padding:'6px 0',borderBottom:i<3?'1px solid rgba(255,255,255,.05)':'none'}}>{tip}</div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
+// ── INBOX ──────────────────────────────────────────────────────────────────
+const THREADS = [
+  {id:1,name:'Priya Sharma',last:"Yes I'd like to book the premium slot",time:'2m',unread:1,msgs:[
+    {dir:'in',text:"Hi, I saw your WhatsApp bot demo. Very impressive!",time:'10:12'},
+    {dir:'out',text:"Thank you! Would you like to schedule a demo call?",time:'10:13'},
+    {dir:'in',text:"Yes please! I'd like to see how the flow builder works",time:'10:14'},
+    {dir:'in',text:"Yes I'd like to book the premium slot",time:'10:18'},
+  ]},
+  {id:2,name:'Rahul Mehta',last:'What are your business hours?',time:'8m',unread:0,msgs:[
+    {dir:'in',text:'What are your business hours?',time:'9:45'},
+    {dir:'out',text:'Our business hours are Mon–Fri 9am–6pm IST 🕐',time:'9:46'},
+  ]},
+  {id:3,name:'Anita Singh',last:'Payment done, please confirm',time:'15m',unread:0,msgs:[
+    {dir:'out',text:'Hi Anita! Your booking is confirmed for tomorrow 3pm ✅',time:'Yesterday'},
+    {dir:'in',text:'Payment done, please confirm',time:'8:30'},
+    {dir:'out',text:'Confirmed! Payment of ₹2,500 received. See you tomorrow! 🎉',time:'8:35'},
+  ]},
+  {id:4,name:'Dev Kumar',last:"Can I reschedule?",time:'1h',unread:2,msgs:[
+    {dir:'in',text:"Can I reschedule tomorrow's appointment?",time:'Yesterday'},
+    {dir:'out',text:'Sure! What time works for you?',time:'Yesterday'},
+  ]},
+  {id:5,name:'Meena Gupta',last:'Product catalog please',time:'2h',unread:1,msgs:[
+    {dir:'in',text:'Product catalog please',time:'2h ago'},
+  ]},
+];
+const CANNED = [
+  {s:'/hi',b:"Hello! Thank you for reaching out. How can I help you today?"},
+  {s:'/hours',b:"Our business hours are Mon–Fri, 9am–6pm IST."},
+  {s:'/price',b:"Our pricing starts at ₹2,999/month. Want a detailed brochure?"},
+  {s:'/thanks',b:"Thank you! Is there anything else I can help you with?"},
+];
+const AI_SUGG = [
+  "I'd be happy to help! Our premium slot includes priority support and unlimited flows.",
+  "Would you like me to send our pricing brochure and set up a 15-min demo call?",
+  "You can book directly at our scheduling link. Shall I send it to you?",
+];
+
+function InboxPage({ hash }) {
+  const [sel, setSel] = useState(THREADS[0]);
+  const [msgs, setMsgs] = useState(() => Object.fromEntries(THREADS.map(t=>[t.id,t.msgs])));
+  const [input, setInput] = useState('');
+  const [showAI, setShowAI] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [showCanned, setShowCanned] = useState(false);
+  const [search, setSearch] = useState('');
+  const endRef = useRef(null);
+
+  useEffect(() => { endRef.current?.scrollIntoView({behavior:'smooth'}); }, [sel?.id, msgs]);
+
+  function send(text) {
+    const body = (text || input).trim(); if(!body) return;
+    const m = {dir:'out',text:body,time:'now'};
+    setMsgs(prev => ({...prev,[sel.id]:[...prev[sel.id],m]}));
+    setInput(''); setShowCanned(false); setShowAI(false);
+  }
+
+  function aiSuggest() { setAiLoading(true); setShowAI(true); setTimeout(()=>setAiLoading(false),900); }
+
+  const curMsgs = msgs[sel?.id] || [];
+  const filtered = THREADS.filter(t => t.name.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div style={{display:'flex',height:'100vh',overflow:'hidden'}}>
+      {/* Thread List */}
+      <div style={{width:300,flexShrink:0,background:'var(--panel2)',borderRight:'1px solid var(--border)',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        <div style={{padding:'14px 16px',borderBottom:'1px solid var(--border)',flexShrink:0}}>
+          <div className="rbet" style={{marginBottom:10}}><h3 style={{margin:0}}>Inbox</h3><span className="badge blue">12 open</span></div>
+          <div style={{position:'relative'}}>
+            <Icon name="search" size={14} style={{position:'absolute',left:9,top:'50%',transform:'translateY(-50%)',color:'var(--dim)'}}/>
+            <input type="search" placeholder="Search..." value={search} onChange={e=>setSearch(e.target.value)} style={{paddingLeft:30,fontSize:13}}/>
+          </div>
+        </div>
+        <div style={{flex:1,overflowY:'auto'}}>
+          {filtered.map(t=>(
+            <div key={t.id} onClick={()=>setSel(t)} style={{padding:'12px 14px',cursor:'pointer',borderBottom:'1px solid rgba(255,255,255,.03)',background:sel?.id===t.id?'var(--bluedim)':'transparent',borderLeft:sel?.id===t.id?'2px solid var(--blue)':'2px solid transparent',transition:'all .1s'}}>
+              <div style={{display:'flex',alignItems:'center',gap:10}}>
+                <div className="av sm" style={{background:`hsl(${t.id*55},60%,45%)`,flexShrink:0}}>{t.name[0]}</div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div className="rbet">
+                    <span style={{fontWeight:600,fontSize:13}}>{t.name}</span>
+                    <div className="row" style={{gap:6}}>
+                      {t.unread>0&&<span style={{width:18,height:18,borderRadius:'50%',background:'var(--blue)',color:'white',fontSize:10,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{t.unread}</span>}
+                      <span style={{fontSize:10,color:'var(--dim)'}}>{t.time}</span>
+                    </div>
+                  </div>
+                  <div style={{fontSize:12,color:'var(--dim)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.last}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Chat */}
+      <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        {sel ? <>
+          <div style={{padding:'12px 18px',borderBottom:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'space-between',background:'var(--panel2)',flexShrink:0}}>
+            <div style={{display:'flex',alignItems:'center',gap:12}}>
+              <div className="av md" style={{background:`hsl(${sel.id*55},60%,45%)`}}>{sel.name[0]}</div>
+              <div><div style={{fontWeight:700,fontSize:14}}>{sel.name}</div><div style={{display:'flex',alignItems:'center',gap:5,fontSize:11,color:'var(--dim)'}}><span className="dot green"/>Active</div></div>
+            </div>
+            <div className="row">
+              <button className="btn s ic sm"><Icon name="search" size={14}/></button>
+              <button className="btn s sm">Resolve</button>
+            </div>
+          </div>
+
+          <div style={{flex:1,overflowY:'auto',padding:20,display:'flex',flexDirection:'column',gap:10}}>
+            <div style={{textAlign:'center',fontSize:11,color:'var(--dim)',marginBottom:4}}>Today</div>
+            {curMsgs.map((m,i)=>(
+              <div key={i} style={{display:'flex',justifyContent:m.dir==='out'?'flex-end':'flex-start'}}>
+                <div style={{maxWidth:'68%'}}>
+                  <div style={{padding:'9px 13px',borderRadius:m.dir==='out'?'14px 2px 14px 14px':'2px 14px 14px 14px',background:m.dir==='out'?'#1a4b96':'var(--panel)',fontSize:13,lineHeight:1.5}}>{m.text}</div>
+                  <div style={{fontSize:10,color:'var(--dim)',marginTop:3,textAlign:m.dir==='out'?'right':'left'}}>{m.time}</div>
+                </div>
+              </div>
+            ))}
+            <div ref={endRef}/>
+          </div>
+
+          {showAI && (
+            <div style={{padding:'10px 18px',borderTop:'1px solid var(--border)',background:'rgba(139,92,246,.05)',flexShrink:0}}>
+              <div className="rbet" style={{marginBottom:8}}>
+                <div className="row" style={{gap:6}}><Icon name="bot" size={13} color="var(--purple)"/><span style={{fontSize:12,fontWeight:600,color:'var(--purple)'}}>AI Suggestions</span></div>
+                <button className="btn g ic xs" onClick={()=>setShowAI(false)}><Icon name="x" size={12}/></button>
+              </div>
+              {aiLoading ? <div className="row" style={{gap:8}}>{[80,120,100].map((w,i)=><div key={i} style={{height:32,width:w,background:'var(--hover)',borderRadius:'var(--r)',animation:'pulse 1.5s ease infinite'}}/>)}</div>
+              : AI_SUGG.map((s,i)=>(
+                <div key={i} style={{padding:'8px 10px',borderRadius:'var(--r)',background:'var(--purpledim)',border:'1px solid rgba(139,92,246,.25)',fontSize:12,cursor:'pointer',marginBottom:6}} onClick={()=>{setInput(s);setShowAI(false);}}>{s}</div>
+              ))}
+            </div>
+          )}
+
+          {showCanned && (
+            <div style={{padding:'8px 18px',borderTop:'1px solid var(--border)',background:'var(--panel2)',flexShrink:0}}>
+              <div style={{fontSize:11,color:'var(--dim)',marginBottom:6}}>Canned replies</div>
+              {CANNED.map((c,i)=>(
+                <div key={i} style={{display:'flex',gap:10,padding:'6px 8px',borderRadius:'var(--r)',cursor:'pointer'}} onMouseOver={e=>e.currentTarget.style.background='var(--hover)'} onMouseOut={e=>e.currentTarget.style.background='transparent'} onClick={()=>{setInput(c.b);setShowCanned(false);}}>
+                  <code style={{flexShrink:0}}>{c.s}</code>
+                  <span style={{fontSize:12,color:'var(--muted)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.b}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div style={{padding:'12px 18px',borderTop:'1px solid var(--border)',background:'var(--panel2)',flexShrink:0}}>
+            <div className="row" style={{marginBottom:8,gap:6}}>
+              <button className="btn s sm" onClick={aiSuggest}><Icon name="bot" size={13} color="var(--purple)"/> AI Reply</button>
+              <button className="btn s sm" onClick={()=>setShowCanned(x=>!x)}>💬 Canned</button>
+              <button className="btn s ic sm"><Icon name="link" size={13}/></button>
+            </div>
+            <div className="row" style={{gap:8}}>
+              <textarea rows={2} placeholder="Type a message... (Enter = send, / = canned replies)" value={input} onChange={e=>{setInput(e.target.value);setShowCanned(e.target.value.startsWith('/'));}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}} style={{flex:1,resize:'none',minHeight:'auto'}}/>
+              <button className="btn ic" style={{alignSelf:'flex-end',height:40}} onClick={()=>send()}><Icon name="send" size={16}/></button>
+            </div>
+          </div>
+        </> : <div className="empty"><div style={{fontSize:40,marginBottom:12}}>💬</div><div>Select a conversation</div></div>}
+      </div>
+
+      {/* Info sidebar */}
+      {sel && (
+        <div style={{width:260,flexShrink:0,borderLeft:'1px solid var(--border)',overflowY:'auto',padding:16,background:'var(--panel2)'}}>
+          <div style={{textAlign:'center',marginBottom:16}}>
+            <div className="av xl" style={{margin:'0 auto 10px',background:`hsl(${sel.id*55},60%,45%)`}}>{sel.name[0]}</div>
+            <div style={{fontWeight:700,fontSize:14}}>{sel.name}</div>
+            <div style={{fontSize:12,color:'var(--dim)',marginTop:2}}>+91 98765 4321{sel.id}</div>
+            <span className="badge blue" style={{marginTop:8}}>Hot Lead</span>
+          </div>
+          <div className="divider"/>
+          {[['Lead Score','82/100 🔥'],['First contact','Apr 12'],['Total messages',curMsgs.length],['Sentiment','😊 Positive']].map(([k,v],i)=>(
+            <div key={i} style={{display:'flex',justifyContent:'space-between',padding:'7px 0',borderBottom:'1px solid var(--border)',fontSize:13}}>
+              <span style={{color:'var(--dim)'}}>{k}</span><span style={{fontWeight:500}}>{v}</span>
+            </div>
+          ))}
+          <div style={{marginTop:14}}>
+            <div style={{fontWeight:600,fontSize:11,color:'var(--dim)',marginBottom:8,textTransform:'uppercase',letterSpacing:'0.5px'}}>Quick Actions</div>
+            <div style={{display:'flex',flexDirection:'column',gap:6}}>
+              <button className="btn s sm" style={{justifyContent:'flex-start'}}>📅 Book Appointment</button>
+              <button className="btn s sm" style={{justifyContent:'flex-start'}}>💳 Send Payment Link</button>
+              <button className="btn s sm" style={{justifyContent:'flex-start'}}>🤖 Start Bot Flow</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── PIPELINE ──────────────────────────────────────────────────────────────
+const PIPE_COLS=[
+  {id:'new',label:'New Lead',color:'#3b82f6'},
+  {id:'contacted',label:'Contacted',color:'#8b5cf6'},
+  {id:'demo',label:'Demo Done',color:'#f59e0b'},
+  {id:'proposal',label:'Proposal',color:'#06b6d4'},
+  {id:'won',label:'Won 🎉',color:'#10b981'},
+  {id:'lost',label:'Lost',color:'#ef4444'},
+];
+const INIT_DEALS={
+  new:[{id:1,name:'Alpha Corp',amount:45000,contact:'Priya S',due:'Apr 30'},{id:2,name:'Beta Retail',amount:12000,contact:'Rahul M',due:'May 5'}],
+  contacted:[{id:3,name:'Delta Media',amount:28000,contact:'Anita S',due:'Apr 28'}],
+  demo:[{id:4,name:'Zeta Pharma',amount:120000,contact:'Dev K',due:'Apr 27'}],
+  proposal:[{id:5,name:'Eta Logistics',amount:75000,contact:'Vikram N',due:'Apr 29'}],
+  won:[{id:6,name:'Iota Infra',amount:95000,contact:'Amit P',due:'Apr 25'}],
+  lost:[{id:7,name:'Lambda Trade',amount:18000,contact:'Rahul M',due:'Apr 20'}],
+};
+const fmt = n => n>=100000?`₹${(n/100000).toFixed(1)}L`:`₹${(n/1000).toFixed(0)}K`;
+
+function PipelinePage({ hash }) {
+  const [deals, setDeals] = useState(INIT_DEALS);
+  const [dragging, setDragging] = useState(null);
+  const [dragOver, setDragOver] = useState(null);
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({name:'',amount:'',contact:'',col:'new'});
+
+  function onDrop(to) {
+    if(!dragging||dragging.from===to){setDragging(null);setDragOver(null);return;}
+    const deal=(deals[dragging.from]||[]).find(d=>d.id===dragging.id);
+    if(!deal)return;
+    setDeals(prev=>({...prev,[dragging.from]:prev[dragging.from].filter(d=>d.id!==dragging.id),[to]:[...(prev[to]||[]),deal]}));
+    setDragging(null);setDragOver(null);
+  }
+  function addDeal(){
+    const d={id:Date.now(),name:form.name,amount:parseInt(form.amount)||0,contact:form.contact,due:'May 1'};
+    setDeals(prev=>({...prev,[form.col]:[...(prev[form.col]||[]),d]}));
+    setShowAdd(false);setForm({name:'',amount:'',contact:'',col:'new'});
+  }
+  const total=Object.values(deals).flat().reduce((a,d)=>a+d.amount,0);
+  const won=(deals.won||[]).reduce((a,d)=>a+d.amount,0);
+
+  return (
+    <Layout hash={hash}>
+      <div className="ph">
+        <div><div className="pt">Pipeline</div><div className="ps">Drag deals between stages</div></div>
+        <div className="row">
+          <div style={{display:'flex',gap:12,alignItems:'center',background:'var(--panel)',border:'1px solid var(--border)',borderRadius:'var(--r)',padding:'8px 14px',fontSize:13}}>
+            <span style={{color:'var(--dim)'}}>Won:</span><span style={{fontWeight:700,color:'var(--green)'}}>{fmt(won)}</span>
+            <span style={{color:'var(--border)'}}>|</span>
+            <span style={{color:'var(--dim)'}}>Pipeline:</span><span style={{fontWeight:700,color:'var(--blue)'}}>{fmt(total)}</span>
+          </div>
+          <button className="btn sm" onClick={()=>setShowAdd(true)}><Icon name="plus" size={14}/> Add Deal</button>
+        </div>
+      </div>
+      <div className="content" style={{overflowX:'auto',paddingBottom:0}}>
+        <div style={{display:'flex',gap:12,minWidth:'max-content',paddingBottom:24}}>
+          {PIPE_COLS.map(col=>{
+            const cDeals=deals[col.id]||[];
+            return (
+              <div key={col.id} style={{width:240,background:'var(--panel2)',border:`1px solid ${dragOver===col.id?col.color:'var(--border)'}`,borderRadius:'var(--rl)',display:'flex',flexDirection:'column',maxHeight:'calc(100vh - 200px)',transition:'border-color .15s'}}
+                onDragOver={e=>{e.preventDefault();setDragOver(col.id);}}
+                onDrop={()=>onDrop(col.id)} onDragLeave={()=>setDragOver(null)}>
+                <div style={{padding:'12px 14px',borderBottom:'1px solid var(--border)',flexShrink:0}}>
+                  <div className="rbet" style={{marginBottom:4}}>
+                    <div className="row" style={{gap:7}}><div style={{width:8,height:8,borderRadius:2,background:col.color}}/><span style={{fontWeight:700,fontSize:12,textTransform:'uppercase',letterSpacing:'.5px'}}>{col.label}</span></div>
+                    <span style={{background:'var(--panel)',border:'1px solid var(--border)',color:'var(--dim)',fontSize:10,fontWeight:700,padding:'1px 7px',borderRadius:99}}>{cDeals.length}</span>
+                  </div>
+                  <div style={{fontSize:12,color:'var(--dim)'}}>{fmt(cDeals.reduce((a,d)=>a+d.amount,0))}</div>
+                </div>
+                <div style={{padding:10,display:'flex',flexDirection:'column',gap:8,flex:1,overflowY:'auto'}}>
+                  {cDeals.map(deal=>(
+                    <div key={deal.id} draggable onDragStart={()=>setDragging({id:deal.id,from:col.id})}
+                      style={{background:'var(--panel)',border:'1px solid var(--border)',borderRadius:'var(--r)',padding:10,cursor:'grab',transition:'all .12s'}}
+                      onMouseOver={e=>{e.currentTarget.style.borderColor=col.color;e.currentTarget.style.transform='translateY(-1px)';}}
+                      onMouseOut={e=>{e.currentTarget.style.borderColor='var(--border)';e.currentTarget.style.transform='';}}>
+                      <div style={{fontWeight:600,fontSize:13,marginBottom:4}}>{deal.name}</div>
+                      <div style={{fontSize:15,fontWeight:700,color:'var(--green)',marginBottom:6}}>{fmt(deal.amount)}</div>
+                      <div style={{fontSize:11,color:'var(--dim)',display:'flex',gap:8}}><span>👤 {deal.contact}</span><span>📅 {deal.due}</span></div>
+                    </div>
+                  ))}
+                  <button style={{border:'1px dashed var(--border)',background:'transparent',borderRadius:'var(--r)',padding:7,color:'var(--dim)',cursor:'pointer',fontSize:12,display:'flex',alignItems:'center',justifyContent:'center',gap:4,fontFamily:'inherit'}}
+                    onMouseOver={e=>e.currentTarget.style.borderColor=col.color} onMouseOut={e=>e.currentTarget.style.borderColor='var(--border)'}
+                    onClick={()=>{setForm(f=>({...f,col:col.id}));setShowAdd(true);}}>
+                    <Icon name="plus" size={12}/> Add
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {showAdd&&(
+        <div className="overlay" onClick={()=>setShowAdd(false)}>
+          <div className="modal" onClick={e=>e.stopPropagation()}>
+            <div className="mh"><span className="mt">Add Deal</span><button className="btn g ic" onClick={()=>setShowAdd(false)}><Icon name="x" size={16}/></button></div>
+            <div className="col">
+              <div><label className="label">Company *</label><input type="text" placeholder="e.g. Acme Corp" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
+              <div><label className="label">Value (₹)</label><input type="number" placeholder="50000" value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))}/></div>
+              <div><label className="label">Contact</label><input type="text" placeholder="Name" value={form.contact} onChange={e=>setForm(f=>({...f,contact:e.target.value}))}/></div>
+              <div><label className="label">Stage</label><div className="sbox"><select value={form.col} onChange={e=>setForm(f=>({...f,col:e.target.value}))}>{PIPE_COLS.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></div></div>
+            </div>
+            <div className="mf"><button className="btn s" onClick={()=>setShowAdd(false)}>Cancel</button><button className="btn" onClick={addDeal} disabled={!form.name}>Add Deal</button></div>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+}
+
+// ── CONTACTS ──────────────────────────────────────────────────────────────
+const CONTACT_DATA=[
+  {id:1,name:'Priya Sharma',phone:'+91 98765 43210',email:'priya@example.com',tags:['Hot Lead','Premium'],score:92,status:'active',msgs:47,lastSeen:'2h ago'},
+  {id:2,name:'Rahul Mehta',phone:'+91 87654 32109',email:'rahul@example.com',tags:['New'],score:41,status:'active',msgs:8,lastSeen:'1d ago'},
+  {id:3,name:'Anita Singh',phone:'+91 76543 21098',email:'anita@example.com',tags:['Customer'],score:78,status:'active',msgs:23,lastSeen:'5h ago'},
+  {id:4,name:'Dev Kumar',phone:'+91 65432 10987',email:'dev@example.com',tags:['Follow-up'],score:55,status:'inactive',msgs:12,lastSeen:'3d ago'},
+  {id:5,name:'Meena Gupta',phone:'+91 54321 09876',email:'meena@example.com',tags:['Cold'],score:18,status:'active',msgs:4,lastSeen:'1w ago'},
+  {id:6,name:'Amit Patel',phone:'+91 43210 98765',email:'amit@example.com',tags:['VIP'],score:88,status:'active',msgs:61,lastSeen:'3h ago'},
+];
+
+function ContactsPage({ hash }) {
+  const [search, setSearch] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+  const sc = n => n>=80?'var(--green)':n>=50?'var(--orange)':'var(--danger)';
+  const filtered = CONTACT_DATA.filter(c => c.name.toLowerCase().includes(search.toLowerCase())||c.phone.includes(search));
+  return (
+    <Layout hash={hash}>
+      <div className="ph">
+        <div><div className="pt">Contacts</div><div className="ps">{CONTACT_DATA.length} total contacts</div></div>
+        <div className="row">
+          <div style={{position:'relative',width:220}}>
+            <Icon name="search" size={14} style={{position:'absolute',left:9,top:'50%',transform:'translateY(-50%)',color:'var(--dim)'}}/>
+            <input type="search" placeholder="Search..." value={search} onChange={e=>setSearch(e.target.value)} style={{paddingLeft:30}}/>
+          </div>
+          <button className="btn s sm"><Icon name="download" size={13}/> Export</button>
+          <button className="btn sm" onClick={()=>setShowAdd(true)}><Icon name="plus" size={14}/> Add</button>
+        </div>
+      </div>
+      <div className="content">
+        <div className="g4" style={{marginBottom:20}}>
+          {[['Total',CONTACT_DATA.length,'blue'],['Active',CONTACT_DATA.filter(c=>c.status==='active').length,'green'],['Hot Leads',CONTACT_DATA.filter(c=>c.tags.includes('Hot Lead')).length,'orange'],['Avg Score',Math.round(CONTACT_DATA.reduce((a,c)=>a+c.score,0)/CONTACT_DATA.length),'purple']].map(([l,v,c],i)=>(
+            <div key={i} className={`sc ${c}`}><div className="sv">{v}</div><div className="sl">{l}</div></div>
+          ))}
+        </div>
+        <div className="card" style={{padding:0,overflow:'hidden'}}>
+          <div style={{overflowX:'auto'}}>
+            <table>
+              <thead><tr><th>Name</th><th>Phone</th><th>Tags</th><th>Score</th><th>Messages</th><th>Last Seen</th><th>Actions</th></tr></thead>
+              <tbody>
+                {filtered.map(c=>(
+                  <tr key={c.id}>
+                    <td><div style={{display:'flex',alignItems:'center',gap:10}}>
+                      <div className="av sm" style={{background:`hsl(${c.id*55},60%,45%)`}}>{c.name[0]}</div>
+                      <div><div style={{fontWeight:600,fontSize:13}}>{c.name}</div><div style={{fontSize:11,color:'var(--dim)'}}>{c.email}</div></div>
+                    </div></td>
+                    <td><code style={{fontSize:12}}>{c.phone}</code></td>
+                    <td><div className="row" style={{gap:4}}>{c.tags.map(t=><span key={t} className="tag">{t}</span>)}</div></td>
+                    <td><div className="row" style={{gap:8}}>
+                      <div className="prog" style={{width:56}}><div className="progb" style={{width:`${c.score}%`,background:sc(c.score)}}/></div>
+                      <span style={{fontSize:12,fontWeight:700,color:sc(c.score)}}>{c.score}</span>
+                    </div></td>
+                    <td style={{fontSize:13}}>{c.msgs}</td>
+                    <td style={{fontSize:12,color:'var(--dim)'}}>{c.lastSeen}</td>
+                    <td><div className="row" style={{gap:4}}>
+                      <button className="btn g ic xs"><Icon name="send" size={12}/></button>
+                      <button className="btn g ic xs"><Icon name="edit" size={12}/></button>
+                      <button className="btn g ic xs"><Icon name="trash" size={12} color="var(--danger)"/></button>
+                    </div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      {showAdd&&(
+        <div className="overlay" onClick={()=>setShowAdd(false)}>
+          <div className="modal" onClick={e=>e.stopPropagation()}>
+            <div className="mh"><span className="mt">Add Contact</span><button className="btn g ic" onClick={()=>setShowAdd(false)}><Icon name="x" size={16}/></button></div>
+            <div className="col">
+              <div><label className="label">Name *</label><input type="text" placeholder="Full name"/></div>
+              <div><label className="label">Phone *</label><input type="tel" placeholder="+91 ..."/></div>
+              <div><label className="label">Email</label><input type="email" placeholder="email@example.com"/></div>
+              <div><label className="label">Tags</label><input type="text" placeholder="Hot Lead, Customer..."/></div>
+            </div>
+            <div className="mf"><button className="btn s" onClick={()=>setShowAdd(false)}>Cancel</button><button className="btn" onClick={()=>setShowAdd(false)}>Save</button></div>
+          </div>
+        </div>
+      )}
+    </Layout>
+  );
+}
+
+// ── STUB FOR REMAINING PAGES ───────────────────────────────────────────────
+function StubPage({ title, icon, hash }) {
+  const items = {
+    'Flow Builder':['Visual drag-and-drop node canvas','15+ node types: trigger, message, condition, AI, wait...','Drag from node library panel','Click node to edit properties','Live preview connections'],
+    'Drip Campaigns':['Multi-step automated sequences','Unlimited campaigns and steps','Day-based scheduling (Day 0, 1, 3, 7...)','Per-campaign analytics: sent, opened, clicked','Pause/resume/delete campaigns'],
+    'Broadcast':['AI-powered template generator','Meta-approved template management','One-click broadcast to all/segment','Live WhatsApp preview','Canned reply shortcuts'],
+    'Booking':['Appointment calendar with time slots','Drag-and-drop reschedule','Custom services with pricing','Auto WhatsApp confirmation','Public booking page link'],
+    'Lead Scorer':['AI signal-based scoring (0–100)','Hot / Warm / Cold segmentation','Custom scoring rules','AI predictions on close probability','Prioritized follow-up queue'],
+    'CSAT':['Star ratings after each conversation','Agent leaderboard','Shareable CSAT badge widget','Auto-trigger after conversation close','Export responses to CSV'],
+    'Template Library':['8+ battle-tested templates','Categories: onboarding, e-commerce, events...','Search by tag or industry','One-click copy to use','4.5–4.9★ community ratings'],
+    'Onboarding Wizard':['5-step guided setup','Business profile & WABA connect','Welcome flow builder','CSV contact import','Sandbox testing before go-live'],
+    'Meta Compliance':['10-point health check','Quality rating history chart','Real-time compliance score','Actionable fix recommendations','Spam rate monitoring'],
+    'Payments':['Razorpay & Stripe payment links','Send link via WhatsApp in 1 click','Auto-receipt on payment','Failed payment reminders','Transaction history & export'],
+    'Subscription':['Starter / Growth / Enterprise plans','Monthly & yearly billing (20% off)','Usage meter (contacts, messages)','Instant plan upgrade/downgrade','Billing history & PDF invoices'],
+    'Agency Dashboard':['Multi-tenant client management','White label with custom domain','Login-as-client feature','Client billing & MRR tracking','Per-client analytics'],
+    'Integrations':['Shopify, WooCommerce, Razorpay','Google Sheets, Calendar','HubSpot, Zoho CRM','Typeform, Stripe, Slack','Per-integration event triggers'],
+    'Analytics':['KPI dashboard with trend arrows','Message volume line charts','Delivery funnel visualization','Agent performance leaderboard','Revenue-by-flow breakdown'],
+    'Sandbox':['Interactive phone mockup','Real-time bot response simulation','Flow event log console','Quick-reply test buttons','Switch between saved flows'],
+    'Settings':['Profile & business details','Business hours + auto-reply','2FA & IP allowlist security','API key management + webhooks','Notification preferences'],
+  };
+  const feats = items[title] || [];
+  return (
+    <Layout hash={hash}>
+      <div className="ph">
+        <div><div className="pt">{icon} {title}</div><div className="ps">Full implementation included in the React source</div></div>
+      </div>
+      <div className="content">
+        <div className="alert info" style={{marginBottom:20}}>
+          <Icon name="warning" size={16}/>
+          <div>This standalone HTML demo shows the <strong>Dashboard, Inbox, Pipeline, Contacts</strong> pages interactively. All other pages are fully implemented in the React/TypeScript source code included in the ZIP file.</div>
+        </div>
+        <div className="g2">
+          <div className="card">
+            <div className="ch"><div className="ct">Features in this page</div></div>
+            <div className="col" style={{gap:8}}>
+              {feats.map((f,i)=>(
+                <div key={i} style={{display:'flex',alignItems:'flex-start',gap:10,fontSize:13}}>
+                  <Icon name="check" size={16} color="var(--green)" style={{flexShrink:0,marginTop:1}}/>
+                  <span>{f}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="card" style={{background:'linear-gradient(135deg,rgba(59,130,246,.1),rgba(139,92,246,.07))',borderColor:'rgba(59,130,246,.3)'}}>
+            <div className="ch"><div className="ct">🚀 Run full app</div></div>
+            <pre style={{fontSize:12,marginBottom:12}}>{`cd botsphere-ai-enhanced/frontend\nnpm install\nnpm run dev\n\n# Opens: http://localhost:5173\n# Login: demo@botsphere.ai / demo123`}</pre>
+            <div style={{fontSize:12,color:'var(--muted)',lineHeight:1.7}}>
+              The full React app includes all 20 pages with complete interactivity, routing, and the FastAPI backend.
+            </div>
+          </div>
+        </div>
+      </div>
+    </Layout>
+  );
+}
+
+// ── ROUTER ─────────────────────────────────────────────────────────────────
+function App() {
+  const hash = useHash();
+  const page = hash.replace('#','');
+
+  if (!hash || hash === '#/login' || hash === '#/') return <LoginPage/>;
+  if (hash === '#/onboarding') return <StubPage title="Onboarding Wizard" icon="🚀" hash={hash}/>;
+  if (hash === '#/dashboard') return <DashboardPage hash={hash}/>;
+  if (hash === '#/inbox') return <InboxPage hash={hash}/>;
+  if (hash === '#/pipeline') return <PipelinePage hash={hash}/>;
+  if (hash === '#/contacts') return <ContactsPage hash={hash}/>;
+
+  const pageMap = {
+    '#/flows':['Flow Builder','🔀'],
+    '#/campaigns':['Drip Campaigns','💧'],
+    '#/templates':['Broadcast','📣'],
+    '#/booking':['Booking','📅'],
+    '#/lead-scorer':['Lead Scorer','🎯'],
+    '#/csat':['CSAT','⭐'],
+    '#/template-library':['Template Library','📚'],
+    '#/meta-compliance':['Meta Compliance','🛡️'],
+    '#/payments':['Payments','💳'],
+    '#/subscription':['Subscription','💎'],
+    '#/agency':['Agency Dashboard','🏢'],
+    '#/integrations':['Integrations','⚡'],
+    '#/analytics':['Analytics','📊'],
+    '#/sandbox':['Sandbox','🧪'],
+    '#/settings':['Settings','⚙️'],
+  };
+  const [title, icon] = pageMap[hash] || ['Page','📄'];
+  return <StubPage title={title} icon={icon} hash={hash}/>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

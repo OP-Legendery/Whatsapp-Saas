@@ -1,0 +1,44 @@
+# Render free-tier deployment for the BotSphere AI backend.
+# Click the "Deploy to Render" button in README.md or use:
+#   render blueprint launch
+#
+# Free tier caveats: web service sleeps after 15 min idle. First request
+# after sleep cold-boots in ~30s. For always-on, upgrade to Starter ($7/mo).
+
+services:
+  - type: web
+    name: botsphere-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.5"
+      # Empty MONGODB_URI + this flag = mongomock (free, in-memory).
+      # Set MONGODB_URI to your free MongoDB Atlas M0 cluster for persistence.
+      - key: BOTSPHERE_USE_MOCK_DB
+        value: "1"
+      - key: MONGODB_URI
+        sync: false  # set in dashboard for prod
+      - key: BOTSPHERE_JWT_SECRET
+        generateValue: true
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: META_GRAPH_BASE
+        value: "https://graph.facebook.com/v20.0"
+      - key: META_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      # Optional global LLM keys (each tenant can override via Settings → AI Keys)
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
