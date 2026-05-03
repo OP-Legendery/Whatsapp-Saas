@@ -1,0 +1,691 @@
+"""main_additions_phase3.py — BotSphere AI Phase 3: All New Routes
+
+INSTRUCTIONS
+============
+1. Copy these 8 new backend modules next to `main.py`:
+     meta_compliance.py
+     onboarding_wizard.py
+     payments.py
+     booking_engine.py
+     analytics_engine.py
+     subscriptions.py
+     plan_enforcement.py
+
+2. Add the imports block (Section A) near the top of main.py, after the
+   Phase 2 imports.
+
+3. Paste the route functions (Section B) into main.py.
+
+4. Register the route bindings (Section C) where you register your other
+   FastAPI routes (e.g. immediately above `/health`).
+
+5. Add the scheduler jobs (Section D) inside `start_scheduler()` in utils.py.
+
+6. Copy the frontend pages into frontend/src/pages/ and overwrite
+   frontend/src/components/Layout.tsx and frontend/src/main.tsx with the
+   Phase 3 versions included in this package.
+
+7. Set these environment variables (all optional — missing ones fall back
+   to local/mock behaviour so Phase 3 can run without real credentials):
+     META_GRAPH_BASE             (default https://graph.facebook.com/v20.0)
+     META_WEBHOOK_VERIFY_TOKEN
+     META_APP_SECRET
+     RAZORPAY_KEY_ID
+     RAZORPAY_KEY_SECRET
+     RAZORPAY_WEBHOOK_SECRET
+"""
+
+# ══════════════════════════════════════════════════════════════════
+# SECTION A — IMPORTS  (paste near top of main.py)
+# ══════════════════════════════════════════════════════════════════
+"""
+from meta_compliance import (
+    submit_template_to_meta, sync_template_status, list_templates,
+    get_template, require_approved_template,
+    record_opt_in, record_opt_out, is_opted_in, get_consent_history,
+    verify_webhook_challenge, verify_webhook_signature,
+    try_acquire_token, set_rate_tier,
+    enqueue_message, drain_queue, get_queue_stats,
+)
+from onboarding_wizard import (
+    start_onboarding, get_state, reset_onboarding,
+    complete_create_meta_app, complete_setup_whatsapp,
+    complete_phone_number, complete_permanent_token,
+    complete_webhook_config, complete_test_message,
+)
+from payments import (
+    create_payment_link, build_upi_intent,
+    verify_razorpay_webhook, handle_razorpay_webhook,
+    get_order, list_orders, get_revenue_summary,
+)
+from booking_engine import (
+    ensure_indexes as ensure_booking_indexes,
+    create_calendar, get_calendar, list_calendars, update_calendar,
+    get_availability, create_booking, cancel_booking, list_bookings,
+    register_with_payments as register_booking_with_payments,
+)
+from analytics_engine import (
+    get_dashboard_summary, get_message_volume, get_delivery_funnel,
+    get_conversion_funnel, get_revenue_by_day, get_revenue_by_purpose,
+    get_campaign_performance, get_agent_performance,
+)
+from subscriptions import (
+    seed_plans, list_plans, get_plan, get_active_subscription,
+    create_subscription, cancel_subscription, change_plan,
+    list_invoices, handle_subscription_webhook,
+)
+from plan_enforcement import (
+    get_usage_summary, check_and_increment_message_quota,
+    check_and_increment_contact_quota, check_agent_quota,
+    has_feature, require_feature_or_402, apply_watermark_if_free,
+)
+"""
+
+
+# ══════════════════════════════════════════════════════════════════
+# SECTION B — ROUTE FUNCTIONS  (paste into main.py)
+# ══════════════════════════════════════════════════════════════════
+
+from typing import Any, Dict, List, Optional
+
+from fastapi import Body, Depends, Header, Query, Request
+from fastapi.responses import PlainTextResponse, Response
+from pydantic import BaseModel
+
+
+# ── Pydantic Models ─────────────────────────────────────────────
+
+class TemplateSubmit(BaseModel):
+    phone_number_id: str
+    waba_id: str
+    access_token: str
+    template_name: str
+    language: str = "en_US"
+    category: str = "MARKETING"
+    components: List[Dict[str, Any]]
+
+
+class TemplateSync(BaseModel):
+    waba_id: str
+    access_token: str
+
+
+class OptInBody(BaseModel):
+    phone_number_id: str
+    user_phone: str
+    source: str = "manual"
+    channel: str = "whatsapp"
+    proof: Optional[Dict[str, Any]] = None
+
+
+class OptOutBody(BaseModel):
+    phone_number_id: str
+    user_phone: str
+    reason: str = "user_request"
+
+
+class RateTierBody(BaseModel):
+    phone_number_id: str
+    tier: str = "tier_100k"
+
+
+class EnqueueBody(BaseModel):
+    phone_number_id: str
+    access_token: str
+    to: str
+    message_type: str = "text"
+    payload: Dict[str, Any]
+    priority: int = 5
+    requires_consent: bool = True
+    template_name: Optional[str] = None
+    template_language: str = "en_US"
+
+
+class StartOnboardingBody(BaseModel):
+    account_id: str
+    owner_phone: str
+
+
+class StepWabaBody(BaseModel):
+    account_id: str
+    waba_id: str
+
+
+class StepPhoneBody(BaseModel):
+    account_id: str
+    phone_number_id: str
+    display_number: str
+
+
+class StepTokenBody(BaseModel):
+    account_id: str
+    token: str
+
+
+class StepAckBody(BaseModel):
+    account_id: str
+
+
+class StepTestBody(BaseModel):
+    account_id: str
+    to: str
+    template_name: str = "hello_world"
+
+
+class PaymentLinkBody(BaseModel):
+    phone_number_id: str
+    user_phone: str
+    amount_paise: int
+    purpose: str = "custom"
+    description: str = ""
+    metadata: Optional[Dict[str, Any]] = None
+    send_on_whatsapp: bool = True
+    access_token: Optional[str] = None
+
+
+class UpiIntentBody(BaseModel):
+    vpa: str
+    payee_name: str
+    amount_paise: int
+    note: str = "Payment"
+
+
+class CalendarCreate(BaseModel):
+    phone_number_id: str
+    name: str
+    slot_minutes: int = 30
+    weekly_pattern: Optional[Dict[str, List[List[str]]]] = None
+    timezone_name: str = "Asia/Kolkata"
+    requires_payment: bool = False
+    payment_amount_paise: int = 0
+
+
+class CalendarUpdate(BaseModel):
+    calendar_id: str
+    updates: Dict[str, Any]
+
+
+class BookingCreate(BaseModel):
+    calendar_id: str
+    user_phone: str
+    slot_start_iso: str
+    customer_name: str = ""
+    notes: str = ""
+    access_token: str = ""
+
+
+class BookingCancel(BaseModel):
+    booking_id: str
+    reason: str = "user_cancel"
+
+
+class SubscribeBody(BaseModel):
+    account_id: str
+    plan_id: str
+    owner_phone: str
+    owner_email: str = ""
+
+
+class ChangePlanBody(SubscribeBody):
+    pass
+
+
+# ══════════════════════════════════════════════════════════════════
+# ── META COMPLIANCE ROUTES ────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════════
+
+async def route_submit_template(body: TemplateSubmit, _=Depends(require_admin)):
+    return await submit_template_to_meta(
+        waba_id=body.waba_id,
+        access_token=body.access_token,
+        template_name=body.template_name,
+        language=body.language,
+        category=body.category,
+        components=body.components,
+        phone_number_id=body.phone_number_id,
+    )
+
+
+async def route_sync_templates(body: TemplateSync, _=Depends(require_admin)):
+    return await sync_template_status(body.waba_id, body.access_token)
+
+
+async def route_list_templates(phone_number_id: str,
+                               status_filter: Optional[str] = None,
+                               _=Depends(require_admin)):
+    return {"templates": await list_templates(phone_number_id, status_filter)}
+
+
+async def route_opt_in(body: OptInBody, _=Depends(require_admin)):
+    return await record_opt_in(
+        phone_number_id=body.phone_number_id,
+        user_phone=body.user_phone,
+        source=body.source,
+        channel=body.channel,
+        proof=body.proof,
+    )
+
+
+async def route_opt_out(body: OptOutBody, _=Depends(require_admin)):
+    return await record_opt_out(
+        phone_number_id=body.phone_number_id,
+        user_phone=body.user_phone,
+        reason=body.reason,
+    )
+
+
+async def route_consent_history(phone_number_id: str,
+                                user_phone: str,
+                                _=Depends(require_admin)):
+    return {"history": await get_consent_history(phone_number_id, user_phone)}
+
+
+async def route_is_opted_in(phone_number_id: str,
+                            user_phone: str,
+                            _=Depends(require_admin)):
+    return {"opted_in": await is_opted_in(phone_number_id, user_phone)}
+
+
+async def route_meta_webhook_verify(request: Request):
+    mode = request.query_params.get("hub.mode", "")
+    token = request.query_params.get("hub.verify_token", "")
+    challenge = request.query_params.get("hub.challenge", "")
+    result = verify_webhook_challenge(mode, token, challenge)
+    if result is None:
+        return Response(status_code=403)
+    return PlainTextResponse(result)
+
+
+async def route_meta_webhook_event(
+    request: Request,
+    x_hub_signature_256: Optional[str] = Header(default=None),
+):
+    raw = await request.body()
+    if not verify_webhook_signature(raw, x_hub_signature_256 or ""):
+        return Response(status_code=403)
+    # Hand off to existing inbound webhook handler in main.py.
+    # Example: return await _process_inbound_meta(raw)
+    return {"ok": True}
+
+
+async def route_set_rate_tier(body: RateTierBody, _=Depends(require_admin)):
+    return await set_rate_tier(body.phone_number_id, body.tier)
+
+
+async def route_enqueue_message(body: EnqueueBody, _=Depends(require_admin)):
+    return await enqueue_message(
+        phone_number_id=body.phone_number_id,
+        access_token=body.access_token,
+        to=body.to,
+        message_type=body.message_type,
+        payload=body.payload,
+        priority=body.priority,
+        requires_consent=body.requires_consent,
+        template_name=body.template_name,
+        template_language=body.template_language,
+    )
+
+
+async def route_queue_stats(phone_number_id: str, _=Depends(require_admin)):
+    return await get_queue_stats(phone_number_id)
+
+
+# ══════════════════════════════════════════════════════════════════
+# ── ONBOARDING WIZARD ROUTES ──────────────────────────────────────
+# ══════════════════════════════════════════════════════════════════
+
+async def route_start_onboarding(body: StartOnboardingBody,
+                                 _=Depends(require_admin)):
+    return await start_onboarding(body.account_id, body.owner_phone)
+
+
+async def route_onboarding_state(account_id: str,
+                                 _=Depends(require_admin)):
+    state = await get_state(account_id)
+    if not state:
+        return {"ok": False, "reason": "not_started"}
+    return {"ok": True, "state": state}
+
+
+async def route_reset_onboarding(body: StepAckBody,
+                                 _=Depends(require_admin)):
+    return await reset_onboarding(body.account_id)
+
+
+async def route_step_meta_app(body: StepAckBody,
+                              _=Depends(require_admin)):
+    return await complete_create_meta_app(body.account_id)
+
+
+async def route_step_waba(body: StepWabaBody,
+                          _=Depends(require_admin)):
+    return await complete_setup_whatsapp(body.account_id, body.waba_id)
+
+
+async def route_step_phone(body: StepPhoneBody,
+                           _=Depends(require_admin)):
+    return await complete_phone_number(
+        body.account_id, body.phone_number_id, body.display_number
+    )
+
+
+async def route_step_token(body: StepTokenBody,
+                           _=Depends(require_admin)):
+    return await complete_permanent_token(body.account_id, body.token)
+
+
+async def route_step_webhook(body: StepAckBody,
+                             _=Depends(require_admin)):
+    return await complete_webhook_config(body.account_id)
+
+
+async def route_step_test(body: StepTestBody,
+                          _=Depends(require_admin)):
+    return await complete_test_message(
+        body.account_id, body.to, body.template_name
+    )
+
+
+# ══════════════════════════════════════════════════════════════════
+# ── PAYMENTS ROUTES ───────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════════
+
+async def route_create_payment_link(body: PaymentLinkBody,
+                                    _=Depends(require_admin)):
+    return await create_payment_link(
+        phone_number_id=body.phone_number_id,
+        user_phone=body.user_phone,
+        amount_paise=body.amount_paise,
+        purpose=body.purpose,
+        description=body.description,
+        metadata=body.metadata,
+        send_on_whatsapp=body.send_on_whatsapp,
+        access_token=body.access_token,
+    )
+
+
+async def route_upi_intent(body: UpiIntentBody, _=Depends(require_admin)):
+    return {"intent": build_upi_intent(
+        body.vpa, body.payee_name, body.amount_paise, body.note)}
+
+
+async def route_get_order(order_id: str, _=Depends(require_admin)):
+    doc = await get_order(order_id)
+    return {"ok": bool(doc), "order": doc}
+
+
+async def route_list_orders(phone_number_id: str,
+                            limit: int = 100,
+                            _=Depends(require_admin)):
+    return {"orders": await list_orders(phone_number_id, limit)}
+
+
+async def route_revenue_summary(phone_number_id: str,
+                                days: int = 30,
+                                _=Depends(require_admin)):
+    return await get_revenue_summary(phone_number_id, days)
+
+
+async def route_razorpay_webhook(
+    request: Request,
+    x_razorpay_signature: Optional[str] = Header(default=None),
+):
+    raw = await request.body()
+    return await handle_razorpay_webhook(raw, x_razorpay_signature or "")
+
+
+# ══════════════════════════════════════════════════════════════════
+# ── BOOKING ROUTES ────────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════════
+
+async def route_create_calendar(body: CalendarCreate,
+                                _=Depends(require_admin)):
+    return await create_calendar(
+        phone_number_id=body.phone_number_id,
+        name=body.name,
+        slot_minutes=body.slot_minutes,
+        weekly_pattern=body.weekly_pattern,
+        timezone_name=body.timezone_name,
+        requires_payment=body.requires_payment,
+        payment_amount_paise=body.payment_amount_paise,
+    )
+
+
+async def route_list_calendars(phone_number_id: str,
+                               _=Depends(require_admin)):
+    return {"calendars": await list_calendars(phone_number_id)}
+
+
+async def route_update_calendar(body: CalendarUpdate,
+                                _=Depends(require_admin)):
+    return await update_calendar(body.calendar_id, body.updates)
+
+
+async def route_get_availability(calendar_id: str,
+                                 from_date: str,
+                                 to_date: str,
+                                 _=Depends(require_admin)):
+    return await get_availability(calendar_id, from_date, to_date)
+
+
+async def route_create_booking(body: BookingCreate,
+                               _=Depends(require_admin)):
+    return await create_booking(
+        calendar_id=body.calendar_id,
+        user_phone=body.user_phone,
+        slot_start_iso=body.slot_start_iso,
+        customer_name=body.customer_name,
+        notes=body.notes,
+        access_token=body.access_token,
+    )
+
+
+async def route_cancel_booking(body: BookingCancel,
+                               _=Depends(require_admin)):
+    return await cancel_booking(body.booking_id, body.reason)
+
+
+async def route_list_bookings(phone_number_id: str,
+                              calendar_id: Optional[str] = None,
+                              status: Optional[str] = None,
+                              _=Depends(require_admin)):
+    return {"bookings": await list_bookings(phone_number_id,
+                                            calendar_id, status)}
+
+
+# ══════════════════════════════════════════════════════════════════
+# ── ANALYTICS ROUTES ──────────────────────────────────────────────
+# ══════════════════════════════════════════════════════════════════
+
+async def route_analytics_summary(phone_number_id: str,
+                                  days: int = 30,
+                                  _=Depends(require_admin)):
+    return await get_dashboard_summary(phone_number_id, days)
+
+
+async def route_message_volume(phone_number_id: str,
+                               days: int = 30,
+                               _=Depends(require_admin)):
+    return {"volume": await get_message_volume(phone_number_id, days)}
+
+
+async def route_delivery_funnel(phone_number_id: str,
+                                days: int = 30,
+                                _=Depends(require_admin)):
+    return await get_delivery_funnel(phone_number_id, days)
+
+
+async def route_conversion_funnel(phone_number_id: str,
+                                  days: int = 30,
+                                  _=Depends(require_admin)):
+    return await get_conversion_funnel(phone_number_id, days)
+
+
+async def route_revenue_by_day(phone_number_id: str,
+                               days: int = 30,
+                               _=Depends(require_admin)):
+    return {"rows": await get_revenue_by_day(phone_number_id, days)}
+
+
+async def route_revenue_by_purpose(phone_number_id: str,
+                                   days: int = 30,
+                                   _=Depends(require_admin)):
+    return {"rows": await get_revenue_by_purpose(phone_number_id, days)}
+
+
+async def route_campaign_perf(phone_number_id: str,
+                              _=Depends(require_admin)):
+    return {"rows": await get_campaign_performance(phone_number_id)}
+
+
+async def route_agent_perf(phone_number_id: str,
+                           days: int = 30,
+                           _=Depends(require_admin)):
+    return {"rows": await get_agent_performance(phone_number_id, days)}
+
+
+# ══════════════════════════════════════════════════════════════════
+# ── SUBSCRIPTIONS + PLAN ENFORCEMENT ROUTES ───────────────────────
+# ══════════════════════════════════════════════════════════════════
+
+async def route_list_plans():
+    return {"plans": await list_plans()}
+
+
+async def route_active_subscription(account_id: str,
+                                    _=Depends(require_admin)):
+    return await get_active_subscription(account_id)
+
+
+async def route_create_subscription(body: SubscribeBody,
+                                    _=Depends(require_admin)):
+    return await create_subscription(
+        account_id=body.account_id,
+        plan_id=body.plan_id,
+        owner_phone=body.owner_phone,
+        owner_email=body.owner_email,
+    )
+
+
+async def route_change_plan(body: ChangePlanBody,
+                            _=Depends(require_admin)):
+    return await change_plan(
+        account_id=body.account_id,
+        new_plan_id=body.plan_id,
+        owner_phone=body.owner_phone,
+        owner_email=body.owner_email,
+    )
+
+
+async def route_cancel_subscription(subscription_id: str,
+                                    _=Depends(require_admin)):
+    return await cancel_subscription(subscription_id)
+
+
+async def route_list_invoices(account_id: str,
+                              _=Depends(require_admin)):
+    return {"invoices": await list_invoices(account_id)}
+
+
+async def route_usage_summary(account_id: str,
+                              _=Depends(require_admin)):
+    return await get_usage_summary(account_id)
+
+
+async def route_sub_webhook(
+    request: Request,
+    x_razorpay_signature: Optional[str] = Header(default=None),
+):
+    raw = await request.body()
+    return await handle_subscription_webhook(raw, x_razorpay_signature or "")
+
+
+# ══════════════════════════════════════════════════════════════════
+# SECTION C — ROUTE BINDINGS  (register in main.py)
+# ══════════════════════════════════════════════════════════════════
+"""
+# Meta compliance
+app.post ("/templates/submit",      route_submit_template)
+app.post ("/templates/sync",        route_sync_templates)
+app.get  ("/templates",             route_list_templates)
+app.post ("/optin",                 route_opt_in)
+app.post ("/optout",                route_opt_out)
+app.get  ("/optin/history",         route_consent_history)
+app.get  ("/optin/status",          route_is_opted_in)
+app.get  ("/webhook/meta",          route_meta_webhook_verify)
+app.post ("/webhook/meta",          route_meta_webhook_event)
+app.post ("/rate/set",              route_set_rate_tier)
+app.post ("/queue/enqueue",         route_enqueue_message)
+app.get  ("/queue/stats",           route_queue_stats)
+
+# Onboarding wizard
+app.post ("/onboarding/start",      route_start_onboarding)
+app.get  ("/onboarding/state",      route_onboarding_state)
+app.post ("/onboarding/reset",      route_reset_onboarding)
+app.post ("/onboarding/step/meta-app",  route_step_meta_app)
+app.post ("/onboarding/step/waba",      route_step_waba)
+app.post ("/onboarding/step/phone",     route_step_phone)
+app.post ("/onboarding/step/token",     route_step_token)
+app.post ("/onboarding/step/webhook",   route_step_webhook)
+app.post ("/onboarding/step/test",      route_step_test)
+
+# Payments
+app.post ("/payments/link",         route_create_payment_link)
+app.post ("/payments/upi-intent",   route_upi_intent)
+app.get  ("/payments/order",        route_get_order)
+app.get  ("/payments/orders",       route_list_orders)
+app.get  ("/payments/revenue",      route_revenue_summary)
+app.post ("/webhook/razorpay",      route_razorpay_webhook)
+
+# Booking
+app.post ("/calendars",             route_create_calendar)
+app.get  ("/calendars",             route_list_calendars)
+app.patch("/calendars",             route_update_calendar)
+app.get  ("/calendars/availability",route_get_availability)
+app.post ("/bookings",              route_create_booking)
+app.post ("/bookings/cancel",       route_cancel_booking)
+app.get  ("/bookings",              route_list_bookings)
+
+# Analytics
+app.get  ("/analytics/summary",     route_analytics_summary)
+app.get  ("/analytics/volume",      route_message_volume)
+app.get  ("/analytics/delivery",    route_delivery_funnel)
+app.get  ("/analytics/conversion",  route_conversion_funnel)
+app.get  ("/analytics/revenue-by-day",     route_revenue_by_day)
+app.get  ("/analytics/revenue-by-purpose", route_revenue_by_purpose)
+app.get  ("/analytics/campaigns",   route_campaign_perf)
+app.get  ("/analytics/agents",      route_agent_perf)
+
+# Subscriptions + enforcement
+app.get  ("/plans",                 route_list_plans)
+app.get  ("/subscription",          route_active_subscription)
+app.post ("/subscription",          route_create_subscription)
+app.post ("/subscription/change",   route_change_plan)
+app.post ("/subscription/cancel",   route_cancel_subscription)
+app.get  ("/invoices",              route_list_invoices)
+app.get  ("/usage",                 route_usage_summary)
+app.post ("/webhook/subscriptions", route_sub_webhook)
+"""
+
+
+# ══════════════════════════════════════════════════════════════════
+# SECTION D — SCHEDULER JOBS  (register in utils.start_scheduler)
+# ══════════════════════════════════════════════════════════════════
+"""
+from meta_compliance import drain_queue
+from booking_engine   import ensure_indexes as ensure_booking_indexes
+from booking_engine   import register_with_payments as register_booking_with_payments
+from subscriptions    import seed_plans
+
+# Run once on boot
+asyncio.create_task(ensure_booking_indexes())
+asyncio.create_task(seed_plans())
+register_booking_with_payments()
+
+# Outbound queue drainer — every 10 seconds
+scheduler.add_job(drain_queue,
+                  trigger="interval", seconds=10,
+                  id="drain_outbound_queue",
+                  max_instances=1,
+                  replace_existing=True)
+"""
